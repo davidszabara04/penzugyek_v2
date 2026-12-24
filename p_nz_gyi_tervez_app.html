@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="hu" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Pénzügyi Tervező</title>
+
+    <!-- PWA Meta Tagek iOS és Android Főképernyőre adáshoz -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Pénzügyek">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0B0F19">
+
+    <!-- Inter betűtípus -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    colors: {
+                        bg: '#0B0F19',
+                        card: '#131A2A',
+                        cardHover: '#192236',
+                        borderSubtle: '#1E293B',
+                        accent: '#3B82F6',
+                        accentGlow: '#2563EB',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Alapbeállítások és görgetés simítása */
+        html, body {
+            background-color: #05080F;
+            color: #F8FAFC;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+
+        /* Telefonos keret asztali gépen, teljes képernyő mobilon */
+        .app-shell {
+            background-color: #0B0F19;
+            min-height: 100dvh;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: calc(84px + env(safe-area-inset-bottom));
+        }
+
+        /* Egyedi csúszka (Range Input) stílus */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 9999px;
+            background: #1E293B;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #3B82F6;
+            border: 3px solid #0B0F19;
+            margin-top: -7px;
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:active {
+            transform: scale(1.15);
+        }
+
+        /* Szám mezők nyilainak elrejtése */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* Finom animációk */
+        .fade-in {
+            animation: fadeIn 0.2s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Navigációs sáv biztonságos alsó margóval */
+        .bottom-nav {
+            padding-bottom: env(safe-area-inset-bottom);
+            background: rgba(11, 15, 25, 0.88);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-blue-500/30">
+
+    <!-- Középre igazított telefonos konténer -->
+    <div class="app-shell w-full max-w-md mx-auto relative shadow-2xl md:border-x md:border-slate-800/80">
+
+        <!-- Felső fejléc -->
+        <header class="sticky top-0 z-30 px-5 pt-4 pb-3 bg-[#0B0F19]/90 backdrop-blur-md border-b border-slate-800/60 flex items-center justify-between">
+            <div>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-blue-400" id="header-subtitle">Befektetések és számlák</p>
+                <h1 class="text-xl font-bold tracking-tight text-white" id="header-title">Áttekintés</h1>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-800/90 text-slate-300 border border-slate-700/60" id="header-badge">
+                    Havi terv
+                </span>
+            </div>
+        </header>
+
+        <!-- Fő tartalom konténer -->
+        <main id="app-content" class="px-4 pt-4 pb-6 space-y-4 fade-in">
+            <!-- Dinamikusan renderelődik JS-ből -->
+        </main>
+
+        <!-- Fix alsó 4 gombos navigációs sáv -->
+        <nav class="bottom-nav fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 border-t border-slate-800/80">
+            <div class="grid grid-cols-4 h-16 px-2">
+                <button onclick="switchTab('attekintes')" id="nav-attekintes" class="nav-btn flex flex-col items-center justify-center gap-1 text-blue-400 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
+                    <span class="text-[11px] font-semibold">Áttekintés</span>
+                </button>
+                <button onclick="switchTab('kozos')" id="nav-kozos" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
+                    <span class="text-[11px] font-semibold">Közös</span>
+                </button>
+                <button onclick="switchTab('tartalek')" id="nav-tartalek" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>
+                    <span class="text-[11px] font-semibold">Tartalék</span>
+                </button>
+                <button onclick="switchTab('eves')" id="nav-eves" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/></svg>
+                    <span class="text-[11px] font-semibold">Éves</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- Hónap szerkesztő Modal -->
+    <div id="month-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-[#131A2A] border border-slate-700/80 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[90dvh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <p class="text-xs text-blue-400 font-semibold uppercase tracking-wider">Éves napló szerkesztése</p>
+                    <h3 class="text-lg font-bold text-white" id="modal-month-title">Január</h3>
+                </div>
+                <button onclick="closeMonthModal()" class="p-2 rounded-full bg-slate-800 text-slate-400 hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="space-y-3" id="modal-month-fields">
+                <!-- Mezők JS-ből -->
+            </div>
+            <div class="grid grid-cols-2 gap-3 mt-5">
+                <button onclick="clearCurrentMonth()" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm transition">
+                    Hónap törlése
+                </button>
+                <button onclick="saveMonthModal()" class="py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow-lg shadow-blue-600/25 transition">
+                    Mentés
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mentés az éves naplóba Modal -->
+    <div id="save-to-year-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-[#131A2A] border border-slate-700/80 w-full max-w-sm rounded-3xl p-5 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-1">Mentés az éves naplóba</h3>
+            <p class="text-xs text-slate-400 mb-4">Válaszd ki, melyik hónaphoz mentsem el az aktuális havi terv adatait és a közös maradványt:</p>
+            <select id="save-month-select" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white font-medium focus:outline-none focus:border-blue-500 mb-5">
+                <!-- Hónapok JS-ből -->
+            </select>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="closeSaveToYearModal()" class="py-2.5 px-4 rounded-xl bg-slate-800 text-slate-300 font-semibold text-sm">Mégse</button>
+                <button onclick="confirmSaveToYear()" class="py-2.5 px-4 rounded-xl bg-blue-600 text-white font-semibold text-sm shadow-lg shadow-blue-600/25">Mentés</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alaphelyzetbe állítás megerősítő Modal -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-[#131A2A] border border-slate-700/80 w-full max-w-sm rounded-3xl p-5 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-2">Alaphelyzetbe állítás?</h3>
+            <p class="text-sm text-slate-400 mb-5">Minden módosításod visszaáll a kiinduló értékekre. Ha meg szeretnéd őrizni a jelenlegi adatokat, előbb készíts JSON mentést!</p>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="closeResetModal()" class="py-2.5 px-4 rounded-xl bg-slate-800 text-slate-300 font-semibold text-sm">Mégse</button>
+                <button onclick="confirmReset()" class="py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm">Visszaállítás</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast értesítés -->
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+        <div class="bg-slate-800/95 border border-slate-700 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 backdrop-blur-md">
+            <span class="w-2 h-2 rounded-full bg-emerald-400" id="toast-dot"></span>
+            <span id="toast-msg">Mentve</span>
+        </div>
+    </div>
+
+    <!-- Rejtett fájl input JSON importhoz -->
+    <input type="file" id="json-import-input" accept=".json,application/json" class="hidden" onchange="handleImportFile(event)">
+
+    <script>
+        // --- KONSTANSOK ÉS ALAPÉRTELMEZETT ADATOK ---
+        const STORAGE_KEY = 'penzugyi_tervezo_v1';
+        const MONTHS = [
+            'Január', 'Február', 'Március', 'Április', 'Május', 'Június',
+            'Július', 'Augusztus', 'Szeptember', 'Október', 'November', 'December'
+        ];
+
+        function getDefaultState() {
+            const yearly = MONTHS.map((name, index) => ({
+                monthIndex: index,
+                name: name,
+                filled: false,
+                workIncome: 0,
+                familySupport: 0,
+                living: 0,
+                emergency: 0,
+                revolutGoals: 0,
+                investment: 0,
+                sharedLeftover: 0
+            }));
+
+            // Január előre kitöltve a megadott adatokkal
+            yearly[0] = {
+                monthIndex: 0,
+                name: 'Január',
+                filled: true,
+                workIncome: 90200,
+                familySupport: 120000,
+                living: 120000,
+                emergency: 36080,
+                revolutGoals: 31570,
+                investment: 22550,
+                sharedLeftover: 25000
+            };
+
+            return {
+                activeTab: 'attekintes',
+                income: {
+                    work: 90200,
+                    family: 120000,
+                    other: 0
+                },
+                expenses: {
+                    otherPersonal: 20000
+                },
+                allocation: {
+                    emergencyPct: 40,
+                    travelPct: 15,
+                    uniPct: 10,
+                    annualPct: 10
+                    // Hosszú távú befektetés = 100 - (40+15+10+10) = 25%
+                },
+                shared: {
+                    myContribution: 100000,
+                    partnerContribution: 90000,
+                    carryOver: 0,
+                    leftoverMode: 'savings', // 'savings' | 'rollover' | 'split'
+                    categories: [
+                        { id: 'food', name: 'Élelmiszer, nagybevásárlás', planned: 110000, actual: 100000 },
+                        { id: 'home', name: 'Háztartási cikkek, drogéria', planned: 25000, actual: 20000 },
+                        { id: 'fun', name: 'Közös programok, kikapcsolódás', planned: 30000, actual: 25000 },
+                        { id: 'other', name: 'Egyéb közös kiadások', planned: 10000, actual: 5000 }
+                    ]
+                },
+                reserves: {
+                    initialEmergency: 200000,
+                    initialRevolut: 150000,
+                    eurAmount: 20,
+                    eurRate: 400
+                },
+                yearly: yearly
+            };
+        }
+
+        // Állapot betöltése localStorage-ból
+        let state = loadState();
+        let editingMonthIndex = null;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return getDefaultState();
+                const parsed = JSON.parse(raw);
+                // Alapvető szerkezet ellenőrzés
+                if (!parsed.income || !parsed.shared || !parsed.yearly) return getDefaultState();
+                return parsed;
+            } catch (e) {
+                console.error('Betöltési hiba:', e);
+                return getDefaultState();
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.error('Mentési hiba:', e);
+            }
+        }
+
+        // --- FORMÁZÓ SEGÉDFÜGGVÉNYEK ---
+        function formatFt(val) {
+            const num = Math.round(Number(val) || 0);
+            return num.toLocaleString('hu-HU').replace(/,/g, ' ') + ' Ft';
+        }
+
+        function formatPct(val) {
+            const num = Number(val) || 0;
+            return num.toFixed(1).replace('.', ',') + '%';
+        }
+
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            const dot = document.getElementById('toast-dot');
+            const text = document.getElementById('toast-msg');
+            text.textContent = msg;
+            dot.className = 'w-2 h-2 rounded-full ' + (isError ? 'bg-rose-400' : 'bg-emerald-400');
+            toast.classList.remove('opacity-0', '-translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2200);
+        }
+
+        // --- SZÁMÍTÁSOK ---
+        function getCalculations() {
+            const totalIncome = (Number(state.income.work) || 0) + (Number(state.income.family) || 0) + (Number(state.income.other) || 0);
+            const sharedMy = Number(state.shared.myContribution) || 0;
+            const otherPersonal = Number(state.expenses.otherPersonal) || 0;
+            const totalLiving = sharedMy + otherPersonal;
+            const surplus = Math.max(0, totalIncome - totalLiving);
+
+            const emergencyPct = Number(state.allocation.emergencyPct) || 0;
+            const travelPct = Number(state.allocation.travelPct) || 0;
+            const uniPct = Number(state.allocation.uniPct) || 0;
+            const annualPct = Number(state.allocation.annualPct) || 0;
+            const investPct = Math.max(0, 100 - (emergencyPct + travelPct + uniPct + annualPct));
+
+            const emergencyFt = Math.round(surplus * (emergencyPct / 100));
+            const travelFt = Math.round(surplus * (travelPct / 100));
+            const uniFt = Math.round(surplus * (uniPct / 100));
+            const annualFt = Math.round(surplus * (annualPct / 100));
+            const investFt = Math.max(0, surplus - (emergencyFt + travelFt + uniFt + annualFt));
+
+            const revolutGoalsFt = travelFt + uniFt + annualFt;
+            const futureBuildFt = emergencyFt + investFt;
+
+            const livingRatio = totalIncome > 0 ? (totalLiving / totalIncome) * 100 : 0;
+            const revolutRatio = totalIncome > 0 ? (revolutGoalsFt / totalIncome) * 100 : 0;
+            const futureRatio = totalIncome > 0 ? (futureBuildFt / totalIncome) * 100 : 0;
+
+            // Közös háztartás számításai
+            const sharedBudget = sharedMy + (Number(state.shared.partnerContribution) || 0) + (Number(state.shared.carryOver) || 0);
+            const sharedPlannedTotal = state.shared.categories.reduce((acc, c) => acc + (Number(c.planned) || 0), 0);
+            const sharedActualTotal = state.shared.categories.reduce((acc, c) => acc + (Number(c.actual) || 0), 0);
+            const sharedLeftover = sharedBudget - sharedActualTotal;
+
+            return {
+                totalIncome, totalLiving, surplus,
+                emergencyPct, travelPct, uniPct, annualPct, investPct,
+                emergencyFt, travelFt, uniFt, annualFt, investFt,
+                revolutGoalsFt, futureBuildFt,
+                livingRatio, revolutRatio, futureRatio,
+                sharedBudget, sharedPlannedTotal, sharedActualTotal, sharedLeftover
+            };
+        }
+
+        // --- NAVIGÁCIÓ ---
+        const TAB_META = {
+            attekintes: { title: 'Áttekintés', subtitle: 'Befektetések és számlák', badge: 'Havi terv' },
+            kozos: { title: 'Közös Háztartás', subtitle: 'Közös kassza és kiadások', badge: '50-50% rezsivel' },
+            tartalek: { title: 'Tartalék & Vagyon', subtitle: 'Nyitó egyenleg és célok', badge: 'Biztonsági háló' },
+            eves: { title: 'Éves Követés', subtitle: '12 hónapos napló', badge: '2026 / 2027' }
+        };
+
+        function switchTab(tabId) {
+            state.activeTab = tabId;
+            saveState();
+
+            // Fejléc frissítése
+            const meta = TAB_META[tabId];
+            document.getElementById('header-title').textContent = meta.title;
+            document.getElementById('header-subtitle').textContent = meta.subtitle;
+            document.getElementById('header-badge').textContent = meta.badge;
+
+            // Navigációs gombok színe
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-blue-400');
+                btn.classList.add('text-slate-400');
+            });
+            const activeBtn = document.getElementById('nav-' + tabId);
+            if (activeBtn) {
+                activeBtn.classList.remove('text-slate-400');
+                activeBtn.classList.add('text-blue-400');
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            render();
+        }
+
+        // --- FŐ RENDER FÜGGVÉNY ---
+        function render() {
+            const container = document.getElementById('app-content');
+            if (state.activeTab === 'attekintes') {
+                container.innerHTML = renderAttekintes();
+            } else if (state.activeTab === 'kozos') {
+                container.innerHTML = renderKozos();
+            } else if (state.activeTab === 'tartalek') {
+                container.innerHTML = renderTartalek();
+            } else if (state.activeTab === 'eves') {
+                container.innerHTML = renderEves();
+            }
+        }
+
+        // =========================================================================
+        // 1. FÜL: ÁTTEKINTÉS (BEFEKTETÉSEK ÉS SZÁMLÁK)
+        // =========================================================================
+        function renderAttekintes() {
+            const c = getCalculations();
+
+            // Megélhetés állapotjelző
+            let livingBadge = { text: 'Rendben', cls: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' };
+            if (c.livingRatio > 65) {
+                livingBadge = { text: 'Magas', cls: 'bg-rose-500/15 text-rose-400 border-rose-500/30' };
+            } else if (c.livingRatio > 50) {
+                livingBadge = { text: 'Vizsgaidőszak / OK', cls: 'bg-amber-500/15 text-amber-400 border-amber-500/30' };
+            }
+
+            // Tartalék + befektetés állapotjelző
+            let futureBadge = c.futureRatio >= 20
+                ? { text: 'Kiváló', cls: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' }
+                : { text: 'Cél: min. 20%', cls: 'bg-amber-500/15 text-amber-400 border-amber-500/30' };
+
+            // SVG Kördiagram számítások (kerület = 2 * PI * 40 ≈ 251.33)
+            const r = 40;
+            const circ = 2 * Math.PI * r;
+            const totalForChart = c.totalLiving + c.revolutGoalsFt + c.futureBuildFt || 1;
+            const pLiving = (c.totalLiving / totalForChart);
+            const pRevolut = (c.revolutGoalsFt / totalForChart);
+            const pFuture = (c.futureBuildFt / totalForChart);
+
+            const dashLiving = pLiving * circ;
+            const dashRevolut = pRevolut * circ;
+            const dashFuture = pFuture * circ;
+
+            const offsetRevolut = -dashLiving;
+            const offsetFuture = -(dashLiving + dashRevolut);
+
+            const allocRows = [
+                { key: 'emergencyPct', label: 'Vésztartalék', sub: 'Államkincstár / kamatozó zseb', pct: c.emergencyPct, ft: c.emergencyFt, color: 'text-emerald-400', bar: 'bg-emerald-500' },
+                { key: 'travelPct', label: 'Utazás', sub: 'Revolut Vault', pct: c.travelPct, ft: c.travelFt, color: 'text-sky-400', bar: 'bg-sky-500' },
+                { key: 'uniPct', label: 'Egyetemi költségek', sub: 'Revolut Vault', pct: c.uniPct, ft: c.uniFt, color: 'text-indigo-400', bar: 'bg-indigo-500' },
+                { key: 'annualPct', label: 'Éves kiadások', sub: 'Revolut Vault', pct: c.annualPct, ft: c.annualFt, color: 'text-violet-400', bar: 'bg-violet-500' }
+            ];
+
+            return `
+                <!-- Felső Összegző Kártya -->
+                <div class="rounded-3xl p-5 bg-gradient-to-br from-[#162038] via-[#131A2A] to-[#0F1523] border border-slate-700/60 shadow-xl">
+                    <div class="flex items-start justify-between mb-4">
+                        <div>
+                            <p class="text-xs font-medium text-slate-400">Szabadon beosztható többlet</p>
+                            <p class="text-3xl font-extrabold tracking-tight text-white mt-0.5">${formatFt(c.surplus)}</p>
+                        </div>
+                        <button onclick="openSaveToYearModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs font-semibold shadow-lg shadow-blue-600/25 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                            Naplóba
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 pt-3 border-t border-slate-700/50">
+                        <div class="bg-slate-900/60 rounded-2xl p-3 border border-slate-800/80">
+                            <p class="text-[11px] text-slate-400">Összes bevétel</p>
+                            <p class="text-base font-bold text-white mt-0.5">${formatFt(c.totalIncome)}</p>
+                        </div>
+                        <div class="bg-slate-900/60 rounded-2xl p-3 border border-slate-800/80">
+                            <p class="text-[11px] text-slate-400">Havi megélhetés</p>
+                            <p class="text-base font-bold text-white mt-0.5">${formatFt(c.totalLiving)}</p>
+                        </div>
+                    </div>
+
+                    <!-- Állapotjelzők -->
+                    <div class="grid grid-cols-2 gap-2.5 mt-3">
+                        <div class="flex items-center justify-between px-3 py-2 rounded-xl border ${livingBadge.cls}">
+                            <span class="text-[11px] font-medium opacity-90">Megélh. ${formatPct(c.livingRatio)}</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wide">${livingBadge.text}</span>
+                        </div>
+                        <div class="flex items-center justify-between px-3 py-2 rounded-xl border ${futureBadge.cls}">
+                            <span class="text-[11px] font-medium opacity-90">Jövő ${formatPct(c.futureRatio)}</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wide">${futureBadge.text}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Vizuális elosztás (SVG Kördiagram) -->
+                <div class="rounded-3xl p-4 bg-[#131A2A] border border-slate-800/80 flex items-center gap-4">
+                    <div class="relative w-24 h-24 shrink-0">
+                        <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90">
+                            <circle cx="50" cy="50" r="${r}" fill="transparent" stroke="#1E293B" stroke-width="11"></circle>
+                            <circle cx="50" cy="50" r="${r}" fill="transparent" stroke="#64748B" stroke-width="11"
+                                stroke-dasharray="${dashLiving} ${circ}" stroke-dashoffset="0"></circle>
+                            <circle cx="50" cy="50" r="${r}" fill="transparent" stroke="#38BDF8" stroke-width="11"
+                                stroke-dasharray="${dashRevolut} ${circ}" stroke-dashoffset="${offsetRevolut}"></circle>
+                            <circle cx="50" cy="50" r="${r}" fill="transparent" stroke="#10B981" stroke-width="11"
+                                stroke-dasharray="${dashFuture} ${circ}" stroke-dashoffset="${offsetFuture}"></circle>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span class="text-[10px] text-slate-400">Bevétel</span>
+                            <span class="text-xs font-bold text-white">100%</span>
+                        </div>
+                    </div>
+                    <div class="flex-1 space-y-2 text-xs">
+                        <div class="flex items-center justify-between">
+                            <span class="flex items-center gap-2 text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>Megélhetés</span>
+                            <span class="font-semibold text-white">${formatPct(c.livingRatio)}</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="flex items-center gap-2 text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>Revolut célok</span>
+                            <span class="font-semibold text-white">${formatPct(c.revolutRatio)}</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="flex items-center gap-2 text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Tartalék + Befekt.</span>
+                            <span class="font-semibold text-emerald-400">${formatPct(c.futureRatio)}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 1. Havi bevételek -->
+                <section class="rounded-3xl p-4 bg-[#131A2A] border border-slate-800/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-white">1. Havi bevételek</h2>
+                        <span class="text-xs font-semibold text-blue-400">${formatFt(c.totalIncome)}</span>
+                    </div>
+                    <div class="space-y-2.5">
+                        ${renderMoneyInput('Munkajövedelem', state.income.work, "updateField('income.work', this.value)")}
+                        ${renderMoneyInput('Családi támogatás (Szülőktől)', state.income.family, "updateField('income.family', this.value)")}
+                        ${renderMoneyInput('Egyéb bevétel', state.income.other, "updateField('income.other', this.value)")}
+                    </div>
+                </section>
+
+                <!-- 2. Havi megélhetési kiadások -->
+                <section class="rounded-3xl p-4 bg-[#131A2A] border border-slate-800/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-white">2. Havi megélhetési kiadások</h2>
+                        <span class="text-xs font-semibold text-slate-300">${formatFt(c.totalLiving)}</span>
+                    </div>
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between bg-slate-900/50 border border-slate-800/80 rounded-2xl px-3.5 py-2.5">
+                            <div>
+                                <p class="text-xs font-medium text-slate-300">Közös háztartásba adott rész</p>
+                                <p class="text-[10px] text-blue-400">Szinkronizálva a Közös füllel</p>
+                            </div>
+                            <button onclick="switchTab('kozos')" class="text-sm font-bold text-white bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700 hover:border-blue-500 transition">
+                                ${formatFt(state.shared.myContribution)}
+                            </button>
+                        </div>
+                        ${renderMoneyInput('Egyéb saját megélhetés', state.expenses.otherPersonal, "updateField('expenses.otherPersonal', this.value)")}
+                    </div>
+                </section>
+
+                <!-- 3. Befektetések és számlák (Százalékos felosztás) -->
+                <section class="rounded-3xl p-4 bg-[#131A2A] border border-slate-800/80 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-sm font-bold text-white">3. Befektetések és számlák</h2>
+                            <p class="text-[11px] text-slate-400">A havi többlet (${formatFt(c.surplus)}) arányos felosztása</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        ${allocRows.map(row => {
+                            const incPct = c.totalIncome > 0 ? (row.ft / c.totalIncome) * 100 : 0;
+                            return `
+                                <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-3.5 space-y-2.5">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div>
+                                            <p class="text-xs font-bold text-white">${row.label}</p>
+                                            <p class="text-[10px] text-slate-400">${row.sub}</p>
+                                        </div>
+                                        <div class="text-right">
+                                            <p class="text-sm font-bold ${row.color}">${formatFt(row.ft)}</p>
+                                            <p class="text-[10px] text-slate-400">Bevétel ${formatPct(incPct)}-a</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-2.5">
+                                        <button onclick="stepAlloc('${row.key}', -5)" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm flex items-center justify-center active:scale-95 transition">−</button>
+                                        <input type="range" min="0" max="100" step="1" value="${row.pct}"
+                                            oninput="setAlloc('${row.key}', this.value)"
+                                            class="flex-1">
+                                        <button onclick="stepAlloc('${row.key}', 5)" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm flex items-center justify-center active:scale-95 transition">+</button>
+                                        <span class="w-11 text-right text-xs font-bold text-white">${row.pct}%</span>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+
+                        <!-- Automatikus maradék: Hosszú távú befektetés -->
+                        <div class="bg-gradient-to-r from-emerald-950/40 to-blue-950/40 border border-emerald-500/30 rounded-2xl p-3.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <p class="text-xs font-bold text-white">Hosszú távú befektetés</p>
+                                        <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-semibold">Auto maradék</span>
+                                    </div>
+                                    <p class="text-[10px] text-slate-400 mt-0.5">Állampapír / TBSZ ETF</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-sm font-extrabold text-emerald-400">${formatFt(c.investFt)}</p>
+                                    <p class="text-[10px] text-slate-400">Többlet ${c.investPct}%-a · Bevétel ${formatPct(c.totalIncome > 0 ? (c.investFt / c.totalIncome) * 100 : 0)}-a</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            `;
+        }
+
+        function renderMoneyInput(label, value, onchangeCode) {
+            return `
+                <div class="flex items-center justify-between bg-slate-900/70 border border-slate-800 rounded-2xl px-3.5 py-2 focus-within:border-blue-500 transition">
+                    <label class="text-xs font-medium text-slate-300 pr-2">${label}</label>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <input type="number" inputmode="numeric" value="${value}" onchange="${onchangeCode}"
+                            class="w-24 text-right bg-transparent text-sm font-bold text-white focus:outline-none">
+                        <span class="text-xs font-medium text-slate-500">Ft</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 2. FÜL: KÖZÖS HÁZTARTÁS
+        // =========================================================================
+        function renderKozos() {
+            const c = getCalculations();
+            const leftover = c.sharedLeftover;
+            const mode = state.shared.leftoverMode;
+
+            let toSavings = 0, toRollover = 0;
+            if (leftover > 0) {
+                if (mode === 'savings') toSavings = leftover;
+                else if (mode === 'rollover') toRollover = leftover;
+                else if (mode === 'split') {
+                    toSavings = Math.round(leftover / 2);
+                    toRollover = leftover - toSavings;
+                }
+            }
+            const perPersonSavings = Math.round(toSavings / 2);
+
+            return `
+                <!-- Közös Kassza Keret Kártya -->
+                <div class="rounded-3xl p-5 bg-gradient-to-br from-[#162038] via-[#131A2A] to-[#0F1523] border border-slate-700/60 shadow-xl">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-400">Közös kassza havi kerete</p>
+                            <p class="text-3xl font-extrabold text-white mt-0.5">${formatFt(c.sharedBudget)}</p>
+                            <p class="text-[11px] text-slate-400 mt-1">A rezsi már rendezve van a párod családja által.</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-slate-700/50">
+                        <div class="bg-slate-900/60 rounded-2xl p-3 border border-slate-800/80">
+                            <p class="text-[11px] text-slate-400">Tervezett kiadás</p>
+                            <p class="text-sm font-bold text-slate-200 mt-0.5">${formatFt(c.sharedPlannedTotal)}</p>
+                        </div>
+                        <div class="bg-slate-900/60 rounded-2xl p-3 border border-slate-800/80">
+                            <p class="text-[11px] text-slate-400">Tényleges kiadás</p>
+                            <p class="text-sm font-bold text-white mt-0.5">${formatFt(c.sharedActualTotal)}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Befizetések -->
+                <section class="rounded-3xl p-4 bg-[#131A2A] border border-slate-800/80 space-y-3">
+                    <h2 class="text-sm font-bold text-white">1. Havi befizetések</h2>
+                    <div class="space-y-2.5">
+                        ${renderMoneyInput('Saját havi befizetés', state.shared.myContribution, "updateField('shared.myContribution', this.value)")}
+                        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl px-3.5 py-2 focus-within:border-blue-500 transition">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-medium text-slate-300">Párom havi befizetése</label>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <input type="number" inputmode="numeric" value="${state.shared.partnerContribution}" onchange="updateField('shared.partnerContribution', this.value)"
+                                        class="w-24 text-right bg-transparent text-sm font-bold text-white focus:outline-none">
+                                    <span class="text-xs font-medium text-slate-500">Ft</span>
+                                </div>
+                            </div>
+                            <p class="text-[10px] text-blue-400 mt-0.5">-10 000 Ft rezsi beszámítás</p>
+                        </div>
+                        ${renderMoneyInput('Előző hónapról áthozott', state.shared.carryOver, "updateField('shared.carryOver', this.value)")}
+                    </div>
+                </section>
+
+                <!-- 4 Közös kiadási kategória -->
+                <section class="rounded-3xl p-4 bg-[#131A2A] border border-slate-800/80 space-y-3.5">
+                    <h2 class="text-sm font-bold text-white">2. Közös kiadási kategóriák</h2>
+                    <div class="space-y-3">
+                        ${state.shared.categories.map((cat, idx) => {
+                            const diff = (Number(cat.planned) || 0) - (Number(cat.actual) || 0);
+                            const pct = cat.planned > 0 ? Math.min(100, Math.round((cat.actual / cat.planned) * 100)) : 0;
+                            const isOver = diff < 0;
+                            return `
+                                <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-3.5 space-y-2.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs font-bold text-white">${idx + 1}. ${cat.name}</span>
+                                        <span class="text-[11px] font-bold ${isOver ? 'text-rose-400' : 'text-emerald-400'}">
+                                            ${diff >= 0 ? '+' : ''}${formatFt(diff)}
+                                        </span>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl px-2.5 py-1.5">
+                                            <span class="block text-[10px] text-slate-400">Tervezett</span>
+                                            <div class="flex items-center justify-between">
+                                                <input type="number" inputmode="numeric" value="${cat.planned}" onchange="updateSharedCat(${idx}, 'planned', this.value)"
+                                                    class="w-full bg-transparent text-xs font-bold text-slate-200 focus:outline-none">
+                                                <span class="text-[10px] text-slate-500">Ft</span>
+                                            </div>
+                                        </div>
+                                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl px-2.5 py-1.5">
+                                            <span class="block text-[10px] text-slate-400">Tényleges</span>
+                                            <div class="flex items-center justify-between">
+                                                <input type="number" inputmode="numeric" value="${cat.actual}" onchange="updateSharedCat(${idx}, 'actual', this.value)"
+                                                    class="w-full bg-transparent text-xs font-bold text-white focus:outline-none">
+                                                <span class="text-[10px] text-slate-500">Ft</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                        <div class="h-full rounded-full transition-all duration-300 ${isOver ? 'bg-rose-500' : 'bg-blue-500'}" style="width: ${pct}%"></div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </section>
+
+                <!-- Hó végi maradvány kártya -->
+                <section class="rounded-3xl p-4 bg-[#131A2A] border border-slate-800/80 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-sm font-bold text-white">3. Hó végi maradvány</h2>
+                            <p class="text-[11px] text-slate-400">Keret − Tényleges kiadás</p>
+                        </div>
+                        <span class="text-xl font-extrabold ${leftover >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${formatFt(leftover)}</span>
+                    </div>
+
+                    <!-- 3 opciós választógomb -->
+                    <div class="grid grid-cols-3 gap-1.5 bg-slate-900 p-1 rounded-2xl border border-slate-800">
+                        <button onclick="setSharedMode('savings')" class="py-2 px-1.5 rounded-xl text-[11px] font-semibold transition ${mode === 'savings' ? 'bg-blue-600 text-white shadow' : 'text-slate-400 hover:text-white'}">
+                            Közös megtak.
+                        </button>
+                        <button onclick="setSharedMode('rollover')" class="py-2 px-1.5 rounded-xl text-[11px] font-semibold transition ${mode === 'rollover' ? 'bg-blue-600 text-white shadow' : 'text-slate-400 hover:text-white'}">
+                            Görgetés
+                        </button>
+                        <button onclick="setSharedMode('split')" class="py-2 px-1.5 rounded-xl text-[11px] font-semibold transition ${mode === 'split' ? 'bg-blue-600 text-white shadow' : 'text-slate-400 hover:text-white'}">
+                            Megosztva 50-50%
+                        </button>
+                    </div>
+
+                    <!-- Felosztás részletei -->
+                    <div class="space-y-2 text-xs bg-slate-900/60 border border-slate-800/80 rounded-2xl p-3.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-400">Közös megtakarításba megy:</span>
+                            <span class="font-bold text-emerald-400">${formatFt(toSavings)}</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-400">Következő havi görgetésbe:</span>
+                            <span class="font-bold text-sky-400">${formatFt(toRollover)}</span>
+                        </div>
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+                            <span class="text-slate-300 font-medium">Fejenkénti megtakarítási rész:</span>
+                            <span class="font-bold text-white">${formatFt(perPersonSavings)}</span>
+                        </div>
+                    </div>
+                </section>
+            `;
+        }
+
+        // =========================================================================
+        // 3. FÜL: TARTALÉK (JELENLEGI VAGYON & VÉSZTARTALÉK CÉLOK)
+        // =========================================================================
+        function renderTartalek() {
+            const c = getCalculations();
+            const initEmerg = Number(state.reserves.initialEmergency) || 0;
+            const initRev = Number(state.reserves.initialRevolut) || 0;
+            const eurAmt = Number(state.reserves.eurAmount) || 0;
+            const eurRate = Number(state.reserves.eurRate) || 400;
+            const eurHuf = Math.round(eurAmt * eurRate);
+            const totalInitialWealth = initEmerg + initRev + eurHuf;
+
+            // Vésztartalék célok (3 és 6 havi megélhetés)
+            const target3 = c.totalLiving * 3;
+            const target6 = c.totalLiving * 6;
+
+            const missing3 = Math.max(0, target3 - initEmerg);
+            const missing6 = Math.max(0, target6 - initEmerg);
+
+            const pct3 = target3 > 0 ? Math.min(100, (initEmerg / target3) * 100) : 100;
+            const pct6 = target6 > 0 ? Math.min(100, (initEmerg / target6) * 100) : 100;
+
+            const months3 = missing3 === 0 ? 'Teljesítve!' : (c.emergencyFt > 0 ? Math.ceil(missing3 / c.emergencyFt) + ' hónap' : '—');
+            const months6 = missing6 === 0 ? 'Teljesítve!' : (c.emergencyFt > 0 ? Math.ceil(missing6 / c.emergencyFt) + ' hónap' : '—');
+
+            return `
+                <!-- Összes nyitó vagyon kártya -->
+                <div class="rounded-3xl p-5 bg-gradient-to-br from-emerald-950/60 via-[#131A2A] to-[#0F1523] border border-emerald-500/30 shadow-xl">
+                    <p class="text-xs font-medium text-emerald-300/90">Összes jelenlegi nyitó vagyon</p>
+                    <p class="text-3xl font-extrabold text-white mt-1">${formatFt(totalInitialWealth)}</p>
+                    <div class="flex flex-wrap gap-2 mt-3 text-[11px]">
+                        <span class="px-2.5 py-1 rounded-full bg-slate-900/80 border border-slate-700/70 text-slate-300">Vésztartalék: <b class="text-white">${formatFt(initEmerg)}</b></span>
+                        <span class="px-2.5 py-1 rounded-full bg-slate-900/80 border border-slate-700/70 text-slate-300">Revolut: <b class="text-white">${formatFt(initRev)}</b></span>
+                        <span class="px-2.5 py-1 rounded-full bg-slate-900/80 border border-slate-700/70 text-slate-300">${eurAmt} €: <b class="text-white">${formatFt(eurHuf)}</b></span>
+                    </div>
+                </div>
+
+                <!-- Nyitó egyenlegek szerkesztése -->
+                <section class="rounded-3xl p-4 bg-[#131A2A] border border-slate-800/80 space-y-3">
+                    <h2 class="text-sm font-bold text-white">1. Nyitó egyenlegek</h2>
+                    <div class="space-y-2.5">
+                        ${renderMoneyInput('Meglévő Vésztartalék', state.reserves.initialEmergency, "updateField('reserves.initialEmergency', this.value)")}
+                        ${renderMoneyInput('Revolut célok (utazás stb.)', state.reserves.initialRevolut, "updateField('reserves.initialRevolut', this.value)")}
+                        
+                        <!-- Deviza / EUR -->
+                        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-medium text-slate-300">Deviza / EUR megtakarítás</span>
+                                <span class="text-xs font-bold text-emerald-400">= ${formatFt(eurHuf)}</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="bg-slate-950/60 border border-slate-800 rounded-xl px-2.5 py-1.5">
+                                    <span class="block text-[10px] text-slate-400">Összeg (EUR)</span>
+                                    <div class="flex items-center justify-between">
+                                        <input type="number" inputmode="decimal" value="${eurAmt}" onchange="updateField('reserves.eurAmount', this.value)"
+                                            class="w-full bg-transparent text-xs font-bold text-white focus:outline-none">
+                                        <span class="text-xs text-slate-500">€</span>
+                                    </div>
+                                </div>
+                                <div class="bg-slate-950/60 border border-slate-800 rounded-xl px-2.5 py-1.5">
+                                    <span class="block text-[10px] text-slate-400">Árfolyam</span>
+                                    <div class="flex items-center justify-between">
+                                        <input type="number" inputmode="numeric" value="${eurRate}" onchange="updateField('reserves.eurRate', this.value)"
+                                            class="w-full bg-transparent text-xs font-bold text-white focus:outline-none">
+                                        <span class="text-[10px] text-slate-500">Ft/€</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Vésztartalék célok -->
+                <section class="rounded-3xl p-4 bg-[#131A2A] border border-slate-800/80 space-y-4">
+                    <div>
+                        <h2 class="text-sm font-bold text-white">2. Vésztartalék célok</h2>
+                        <p class="text-[11px] text-slate-400">Kiadás alapú (${formatFt(c.totalLiving)}/hó) · Havi félretétel: ${formatFt(c.emergencyFt)}</p>
+                    </div>
+
+                    <!-- 3 havi cél -->
+                    <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-xs font-bold text-white">3 havi kiadás (minimum)</span>
+                                <p class="text-[11px] text-slate-400">Cél: ${formatFt(target3)}</p>
+                            </div>
+                            <span class="text-sm font-extrabold text-emerald-400">${Math.round(pct3)}%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-300" style="width: ${pct3}%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-xs pt-1">
+                            <span class="text-slate-400">Még hiányzik: <b class="text-white">${formatFt(missing3)}</b></span>
+                            <span class="px-2 py-0.5 rounded-lg bg-slate-800 text-blue-300 font-semibold text-[11px]">${months3}</span>
+                        </div>
+                    </div>
+
+                    <!-- 6 havi cél -->
+                    <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-xs font-bold text-white">6 havi kiadás (ajánlott)</span>
+                                <p class="text-[11px] text-slate-400">Cél: ${formatFt(target6)}</p>
+                            </div>
+                            <span class="text-sm font-extrabold text-blue-400">${Math.round(pct6)}%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-blue-600 to-sky-400 rounded-full transition-all duration-300" style="width: ${pct6}%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-xs pt-1">
+                            <span class="text-slate-400">Még hiányzik: <b class="text-white">${formatFt(missing6)}</b></span>
+                            <span class="px-2 py-0.5 rounded-lg bg-slate-800 text-blue-300 font-semibold text-[11px]">${months6}</span>
+                        </div>
+                    </div>
+                </section>
+            `;
+        }
+
+        // =========================================================================
+        // 4. FÜL: ÉVES KÖVETÉS (12 HÓNAP)
+        // =========================================================================
+        function renderEves() {
+            const initEmerg = Number(state.reserves.initialEmergency) || 0;
+
+            let totalYearIncome = 0;
+            let totalYearSaved = 0;
+            let runningEmergency = initEmerg;
+
+            const monthlyPoints = state.yearly.map(m => {
+                if (m.filled) {
+                    const inc = (Number(m.workIncome) || 0) + (Number(m.familySupport) || 0);
+                    const saved = (Number(m.emergency) || 0) + (Number(m.revolutGoals) || 0) + (Number(m.investment) || 0);
+                    totalYearIncome += inc;
+                    totalYearSaved += saved;
+                    runningEmergency += (Number(m.emergency) || 0);
+                }
+                return {
+                    ...m,
+                    cumEmergency: runningEmergency
+                };
+            });
+
+            // SVG Oszlopdiagram a halmozott vésztartalékról
+            const maxVal = Math.max(runningEmergency, initEmerg, 360000);
+            const barWidth = 18;
+            const gap = 8;
+            const svgWidth = 12 * (barWidth + gap);
+            const svgHeight = 96;
+
+            const barsSvg = monthlyPoints.map((pt, i) => {
+                const h = Math.max(4, Math.round((pt.cumEmergency / maxVal) * (svgHeight - 20)));
+                const x = i * (barWidth + gap) + 4;
+                const y = svgHeight - h - 16;
+                const fill = pt.filled ? '#10B981' : '#1E293B';
+                return `
+                    <rect x="${x}" y="${y}" width="${barWidth}" height="${h}" rx="4" fill="${fill}"></rect>
+                    <text x="${x + barWidth/2}" y="${svgHeight - 3}" text-anchor="middle" fill="#64748B" font-size="8" font-weight="600">${pt.name.slice(0, 3)}</text>
+                `;
+            }).join('');
+
+            return `
+                <!-- Éves Összesítő Kártyák -->
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div class="rounded-2xl p-3 bg-[#131A2A] border border-slate-800/80">
+                        <p class="text-[10px] text-slate-400">Éves bevétel</p>
+                        <p class="text-sm font-extrabold text-white mt-1">${formatFt(totalYearIncome)}</p>
+                    </div>
+                    <div class="rounded-2xl p-3 bg-[#131A2A] border border-slate-800/80">
+                        <p class="text-[10px] text-slate-400">Összes félretett</p>
+                        <p class="text-sm font-extrabold text-sky-400 mt-1">${formatFt(totalYearSaved)}</p>
+                    </div>
+                    <div class="rounded-2xl p-3 bg-[#131A2A] border border-emerald-500/30">
+                        <p class="text-[10px] text-emerald-300/80">Vésztartalék</p>
+                        <p class="text-sm font-extrabold text-emerald-400 mt-1">${formatFt(runningEmergency)}</p>
+                    </div>
+                </div>
+
+                <!-- Halmozott Vésztartalék Oszlopdiagram -->
+                <section class="rounded-3xl p-4 bg-[#131A2A] border border-slate-800/80">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-xs font-bold text-white">Halmozott vésztartalék alakulása</h2>
+                        <span class="text-[10px] text-slate-400">Nyitó: ${formatFt(initEmerg)}</span>
+                    </div>
+                    <div class="w-full overflow-x-auto">
+                        <svg viewBox="0 0 ${svgWidth} ${svgHeight}" class="w-full h-28">
+                            ${barsSvg}
+                        </svg>
+                    </div>
+                </section>
+
+                <!-- 12 Hónap Listája -->
+                <section class="space-y-2.5">
+                    <div class="flex items-center justify-between px-1">
+                        <h2 class="text-sm font-bold text-white">Havi napló (1–12.)</h2>
+                        <span class="text-[11px] text-slate-400">Koppints a szerkesztéshez</span>
+                    </div>
+
+                    ${monthlyPoints.map((m, idx) => {
+                        const inc = (Number(m.workIncome) || 0) + (Number(m.familySupport) || 0);
+                        const saved = (Number(m.emergency) || 0) + (Number(m.revolutGoals) || 0) + (Number(m.investment) || 0);
+                        return `
+                            <button onclick="openMonthModal(${idx})" class="w-full text-left rounded-2xl p-3.5 bg-[#131A2A] hover:bg-[#192236] border ${m.filled ? 'border-slate-700/80' : 'border-slate-800/60 opacity-75'} transition active:scale-[0.99]">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="w-6 h-6 rounded-lg ${m.filled ? 'bg-blue-600/20 text-blue-400' : 'bg-slate-800 text-slate-500'} text-xs font-bold flex items-center justify-center">
+                                            ${idx + 1}.
+                                        </span>
+                                        <div>
+                                            <p class="text-sm font-bold text-white">${m.name}</p>
+                                            <p class="text-[11px] text-slate-400">
+                                                ${m.filled ? `Bevétel: ${formatFt(inc)} · Megélh.: ${formatFt(m.living)}` : 'Még nincs kitöltve'}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        ${m.filled ? `
+                                            <p class="text-xs font-bold text-emerald-400">+${formatFt(saved)}</p>
+                                            <p class="text-[10px] text-slate-400">Közös m.: ${formatFt(m.sharedLeftover)}</p>
+                                        ` : `
+                                            <span class="text-xs font-semibold text-blue-400">Kitöltés →</span>
+                                        `}
+                                    </div>
+                                </div>
+                            </button>
+                        `;
+                    }).join('')}
+                </section>
+
+                <!-- Adatmentés szekció -->
+                <section class="rounded-3xl p-4 bg-[#131A2A] border border-slate-800/80 space-y-3">
+                    <h2 class="text-sm font-bold text-white">Adatmentés és biztonság</h2>
+                    <p class="text-[11px] text-slate-400">Az adatok a telefonod böngészőjében tárolódnak. Készíts időnként JSON mentést!</p>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button onclick="exportJSON()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 transition">
+                            ↓ JSON Export
+                        </button>
+                        <button onclick="document.getElementById('json-import-input').click()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 transition">
+                            ↑ JSON Import
+                        </button>
+                    </div>
+                    <button onclick="openResetModal()" class="w-full py-2.5 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-semibold border border-rose-500/20 transition">
+                        Alaphelyzetbe állítás
+                    </button>
+                </section>
+            `;
+        }
+
+        // --- ADATMÓDOSÍTÓ FÜGGVÉNYEK ---
+        function updateField(path, rawVal) {
+            const val = Math.max(0, Number(rawVal) || 0);
+            const parts = path.split('.');
+            state[parts[0]][parts[1]] = val;
+            saveState();
+            render();
+        }
+
+        function updateSharedCat(idx, field, rawVal) {
+            state.shared.categories[idx][field] = Math.max(0, Number(rawVal) || 0);
+            saveState();
+            render();
+        }
+
+        function setSharedMode(mode) {
+            state.shared.leftoverMode = mode;
+            saveState();
+            render();
+        }
+
+        function setAlloc(key, rawVal) {
+            const newVal = Math.max(0, Math.min(100, parseInt(rawVal, 10) || 0));
+            const keys = ['emergencyPct', 'travelPct', 'uniPct', 'annualPct'];
+            const otherSum = keys.filter(k => k !== key).reduce((s, k) => s + (Number(state.allocation[k]) || 0), 0);
+            const maxAllowed = Math.max(0, 100 - otherSum);
+            state.allocation[key] = Math.min(newVal, maxAllowed);
+            saveState();
+            render();
+        }
+
+        function stepAlloc(key, delta) {
+            const current = Number(state.allocation[key]) || 0;
+            setAlloc(key, current + delta);
+        }
+
+        // --- HÓNAP SZERKESZTŐ MODAL ---
+        function openMonthModal(idx) {
+            editingMonthIndex = idx;
+            const m = state.yearly[idx];
+            document.getElementById('modal-month-title').textContent = `${idx + 1}. ${m.name}`;
+
+            const fields = [
+                { id: 'm-work', label: 'Munkajövedelem', val: m.workIncome },
+                { id: 'm-family', label: 'Családi támogatás', val: m.familySupport },
+                { id: 'm-living', label: 'Megélhetés összesen', val: m.living },
+                { id: 'm-emerg', label: 'Vésztartalékba tett', val: m.emergency },
+                { id: 'm-rev', label: 'Revolut célokba tett', val: m.revolutGoals },
+                { id: 'm-inv', label: 'Befektetésbe tett', val: m.investment },
+                { id: 'm-shared', label: 'Közös maradvány', val: m.sharedLeftover }
+            ];
+
+            document.getElementById('modal-month-fields').innerHTML = fields.map(f => `
+                <div class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-2xl px-3.5 py-2.5 focus-within:border-blue-500">
+                    <label class="text-xs font-medium text-slate-300">${f.label}</label>
+                    <div class="flex items-center gap-1.5">
+                        <input id="${f.id}" type="number" inputmode="numeric" value="${f.val}"
+                            class="w-24 text-right bg-transparent text-sm font-bold text-white focus:outline-none">
+                        <span class="text-xs text-slate-500">Ft</span>
+                    </div>
+                </div>
+            `).join('');
+
+            const modal = document.getElementById('month-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeMonthModal() {
+            const modal = document.getElementById('month-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            editingMonthIndex = null;
+        }
+
+        function saveMonthModal() {
+            if (editingMonthIndex === null) return;
+            const m = state.yearly[editingMonthIndex];
+            m.workIncome = Math.max(0, Number(document.getElementById('m-work').value) || 0);
+            m.familySupport = Math.max(0, Number(document.getElementById('m-family').value) || 0);
+            m.living = Math.max(0, Number(document.getElementById('m-living').value) || 0);
+            m.emergency = Math.max(0, Number(document.getElementById('m-emerg').value) || 0);
+            m.revolutGoals = Math.max(0, Number(document.getElementById('m-rev').value) || 0);
+            m.investment = Math.max(0, Number(document.getElementById('m-inv').value) || 0);
+            m.sharedLeftover = Math.max(0, Number(document.getElementById('m-shared').value) || 0);
+            m.filled = true;
+
+            saveState();
+            closeMonthModal();
+            render();
+            showToast(`${m.name} mentve`);
+        }
+
+        function clearCurrentMonth() {
+            if (editingMonthIndex === null) return;
+            const m = state.yearly[editingMonthIndex];
+            m.workIncome = 0;
+            m.familySupport = 0;
+            m.living = 0;
+            m.emergency = 0;
+            m.revolutGoals = 0;
+            m.investment = 0;
+            m.sharedLeftover = 0;
+            m.filled = false;
+
+            saveState();
+            closeMonthModal();
+            render();
+            showToast(`${m.name} törölve`);
+        }
+
+        // --- MENTÉS AZ ÉVES NAPLÓBA MODAL ---
+        function openSaveToYearModal() {
+            const select = document.getElementById('save-month-select');
+            select.innerHTML = MONTHS.map((m, i) => `<option value="${i}">${i + 1}. ${m}</option>`).join('');
+            const modal = document.getElementById('save-to-year-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSaveToYearModal() {
+            const modal = document.getElementById('save-to-year-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmSaveToYear() {
+            const idx = parseInt(document.getElementById('save-month-select').value, 10);
+            const c = getCalculations();
+            const m = state.yearly[idx];
+
+            m.workIncome = (Number(state.income.work) || 0) + (Number(state.income.other) || 0);
+            m.familySupport = Number(state.income.family) || 0;
+            m.living = c.totalLiving;
+            m.emergency = c.emergencyFt;
+            m.revolutGoals = c.revolutGoalsFt;
+            m.investment = c.investFt;
+            m.sharedLeftover = Math.max(0, c.sharedLeftover);
+            m.filled = true;
+
+            saveState();
+            closeSaveToYearModal();
+            showToast(`Mentve: ${m.name}`);
+        }
+
+        // --- JSON EXPORT / IMPORT / RESET ---
+        function exportJSON() {
+            const dataStr = JSON.stringify(state, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `penzugyi_tervezo_mentes_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('JSON mentés letöltve');
+        }
+
+        function handleImportFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed.income || !parsed.shared || !parsed.yearly) {
+                        throw new Error('Érvénytelen fájlformátum');
+                    }
+                    state = parsed;
+                    saveState();
+                    render();
+                    showToast('Adatok sikeresen betöltve');
+                } catch (err) {
+                    showToast('Hibás JSON fájl!', true);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function openResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmReset() {
+            state = getDefaultState();
+            saveState();
+            closeResetModal();
+            switchTab('attekintes');
+            showToast('Alaphelyzetbe állítva');
+        }
+
+        // --- INDÍTÁS ---
+        switchTab(state.activeTab || 'attekintes');
+    </script>
+</body>
+</html>
